@@ -1,0 +1,47 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/1/DMux8Way.hdl
+/**
+ * 8-way demultiplexor:
+ * [a, b, c, d, e, f, g, h] = [in, 0,  0,  0,  0,  0,  0,  0] if sel = 000
+ *                            [0, in,  0,  0,  0,  0,  0,  0] if sel = 001
+ *                            [0,  0, in,  0,  0,  0,  0,  0] if sel = 010
+ *                            [0,  0,  0, in,  0,  0,  0,  0] if sel = 011
+ *                            [0,  0,  0,  0, in,  0,  0,  0] if sel = 100
+ *                            [0,  0,  0,  0,  0, in,  0,  0] if sel = 101
+ *                            [0,  0,  0,  0,  0,  0, in,  0] if sel = 110
+ *                            [0,  0,  0,  0,  0,  0,  0, in] if sel = 111
+ */
+CHIP DMux8Way {
+    IN in, sel[3];
+    OUT a, b, c, d, e, f, g, h;
+
+    PARTS:
+    Not(in = sel[0], out = notsel0);
+    Not(in = sel[1], out = notsel1);
+    Not(in = sel[2], out = notsel2);
+
+    And(a = notsel1, b = notsel0, out = tempsel0);
+    And(a = notsel1, b = sel[0], out = tempsel1);
+    And(a = sel[1], b = notsel0, out = tempsel2);
+    And(a = sel[1], b = sel[0], out = tempsel3);
+    
+    And(a = notsel2, b = tempsel0, out = sel0);
+    And(a = notsel2, b = tempsel1, out = sel1);
+    And(a = notsel2, b = tempsel2, out = sel2);
+    And(a = notsel2, b = tempsel3, out = sel3);
+    And(a = sel[2], b = tempsel0, out = sel4);
+    And(a = sel[2], b = tempsel1, out = sel5);
+    And(a = sel[2], b = tempsel2, out = sel6);
+    And(a = sel[2], b = tempsel3, out = sel7);
+
+    And(a = in, b = sel0, out = a);
+    And(a = in, b = sel1, out = b);
+    And(a = in, b = sel2, out = c);
+    And(a = in, b = sel3, out = d);
+    And(a = in, b = sel4, out = e);
+    And(a = in, b = sel5, out = f);
+    And(a = in, b = sel6, out = g);
+    And(a = in, b = sel7, out = h);
+}
