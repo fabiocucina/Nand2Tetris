@@ -1,3 +1,4 @@
+//This is the first rendition of the assembler. I plan on writing a new one soon.
 #include <fstream>
 #include <iostream>
 #include <string>
