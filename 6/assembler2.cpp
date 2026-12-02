@@ -32,6 +32,7 @@ class Cleaning {
         std::string cleaned_line = "";
         bool is_valid_line = true; //if it is only an instruction or a blanc line, is set to false.
     public:
+    
         Cleaning(const std::string& current_line) {
             int current_line_length = current_line.length();
             for (int i = 0; i < current_line_length; i++) {
@@ -160,95 +161,5 @@ int main (int argc, char* argv[]) {
     
     
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    return ErrorCode::none;
+    return 0;
 }
