@@ -7,23 +7,38 @@
 #include <sstream>
 #include <bitset>
 #include <filesystem>
+#include <algorithm>
 #include <vector>
 
 struct Line {
     std::string instruction;
-    unsigned line_num;
+    unsigned global_line_num;
+    int instruction_type;
 };
 
 class CleanInstructions {
     private:
         std::vector<Line> cleaned_instructions_list = {};
+        unsigned index = 0;
     public:
         CleanInstructions() {};
-        void push(std::string line, unsigned line_num) {
-            cleaned_instructions_list.push_back({line, line_num});
+        bool push(std::string line, unsigned line_num, int type) {
+            if (cleaned_instructions_list.size() > 32767) {
+                return false;
+            }
+            cleaned_instructions_list.push_back({line, line_num, type});
+            return true;
         }
         int get_size() {
             return cleaned_instructions_list.size();
+        }
+        bool getline(Line* current) {
+            if (current != nullptr && cleaned_instructions_list.size() > index) {
+                *current = cleaned_instructions_list[index];
+                index++;
+                return true;
+            }
+            return false;
         }
 };
 
@@ -32,7 +47,6 @@ class Cleaning {
         std::string cleaned_line = "";
         bool is_valid_line = true; //if it is only an instruction or a blanc line, is set to false.
     public:
-    
         Cleaning(const std::string& current_line) {
             int current_line_length = current_line.length();
             for (int i = 0; i < current_line_length; i++) {
@@ -65,13 +79,19 @@ enum ErrorCode {
     NoFileDetected = 1,
     WrongFilePath = 2,
     InvalidLabelSyntax = 3,
-    InvalidAIntruction = 4,
+    InvalidAInstruction = 4,
     DuplicateLabel = 5,
     InvalidVariableName = 6,
     InvalidRegisterSyntax = 7,
     InvalidCompSyntax = 8,
     InvalidJumpSyntax = 9,
-    TooManyArguments = 10
+    TooManyArguments = 10,
+    InvalidCInstruction = 11
+};
+
+enum InstructionType {
+    ATypeInstruction = 0,
+    CTypeInstruction = 1
 };
 
 int main (int argc, char* argv[]) {
@@ -129,18 +149,17 @@ int main (int argc, char* argv[]) {
         //cleaning and skipping comments.
         Cleaning line = {current_line};
         if (!line.is_valid()) {
-            line_num++;
             continue;
         }
         cleaned_line = line.get_line();
-        //check if its a label
+        //check if its valid a label
         if (cleaned_line[0] == '(') {
             if (cleaned_line.back() != ')') {                    
                 std::cerr << "Invalid Label Syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll Labels must end with a closing parenthesis ')'.\n";
                 return ErrorCode::InvalidLabelSyntax;
             }
             if (cleaned_line.length() <= 2) {
-                std::cerr << "Invalid Label Syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll Lables must be named\n";
+                std::cerr << "Invalid Label Syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll Labels must be named\n";
                 return ErrorCode::InvalidLabelSyntax;
             }
             if (cleaned_line[1] <= '9' && cleaned_line[1] >= '0') {
@@ -148,18 +167,64 @@ int main (int argc, char* argv[]) {
                 return ErrorCode::InvalidLabelSyntax;
             }
             std::string symbol = cleaned_line.substr(1, cleaned_line.length() - 2);
-            if (symbol_table.contains(symbol)) {
+            if (symbol_duplicate_check.contains(symbol)) {
                 std::cerr << "Duplicate Label: " << symbol << " at line: " << std::to_string(symbol_duplicate_check[symbol]) << " and " << line_num << "\nDuplicate Label Declarations are not allowed.\n";
                 return ErrorCode::DuplicateLabel;
+            }
+            char current_char;
+            for (int i = 1; i < cleaned_line.length() - 1; i++) {
+                current_char = cleaned_line[i];
+                if ((current_char <= '9' && current_char >= '0') || (current_char <= 'Z' && current_char >= 'A') || (current_char <= 'z' && current_char >= 'a') || current_char == '_' || current_char == '.' || current_char == '$' || current_char == ':') {
+                    continue;
+                }
+                std::cerr << "Illegal Character(s) in: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAllowed characters: a-z, A-Z, 0-9, _, ., $, and :. \n";
+                return ErrorCode::InvalidLabelSyntax;
             }
             symbol_table[symbol] = cleaned_list.get_size();
             symbol_duplicate_check[symbol] = line_num;
             continue;
         }
-        //checks for other instructions.
+        //checks if its a valid A-Instrcution
+        if (cleaned_line[0] == '@') {
+            if (cleaned_line.length() < 2) {
+                std::cerr << "The A type instruction: " << cleaned_line << " at line: "<< std::to_string(line_num) << "\nAll A-Type Instruction must contain some sort of number or variable name.\n";
+                return ErrorCode::InvalidAInstruction;
+            }
+            if (cleaned_line[1] <= '9' && cleaned_line[1] >= '0') {
+                for (int i = 2; i < cleaned_line.length(); i++) {
+                    if (cleaned_line[i] <= '9' && cleaned_line[i] >= '0') {
+                        continue;
+                    }
+                    std::cerr << "Invalid syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll A-Type Instruction must be composed of a variable name (cannot start with a number) or a valid number.\n";
+                    return ErrorCode::InvalidAInstruction;
+                }
+                if (cleaned_line.length() > 6) {
+                    std::cerr << "Invalid syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nA-Type Instruction that have numbers must be in the range: 0-32767.\n";
+                    return ErrorCode::InvalidAInstruction;
+                }
+                if ((std::stoi(cleaned_line.substr(1)) > 32767)) {
+                    std::cerr << "Invalid syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nA-Type Instruction that have numbers must be in the range: 0-32767.\n";
+                    return ErrorCode::InvalidAInstruction;
+                }
+            }
+            else {
+                char current_char;
+                for (int i = 1; i < cleaned_line.length(); i++) {
+                    current_char = cleaned_line[i];
+                    if ((current_char <= '9' && current_char >= '0') || (current_char <= 'Z' && current_char >= 'A') || (current_char <= 'z' && current_char >= 'a') || current_char == '_' || current_char == '.' || current_char == '$' || current_char == ':') {
+                        continue;
+                    }
+                    std::cerr << "Illegal Character(s) in: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAllowed characters: a-z, A-Z, 0-9, _, ., $, and :.\n";
+                    return ErrorCode::InvalidAInstruction;
+                }
+            }
+            cleaned_list.push(cleaned_line, line_num, InstructionType::ATypeInstruction);
+            continue;
+        }
+        //checks if its a valid C-Instruction
+        if (!(cleaned_line.contains('=') || cleaned_line.contains(';'))) {
+            std::cerr << "Invalid syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll C-Type Instruction must have some sort of operation or jump operand.\n";
+            return ErrorCode::InvalidCInstruction;
+        }
+        cleaned_list.push(cleaned_line, line_num, InstructionType::CTypeInstruction);
     }
-    
-    
-    
-    return 0;
-}
