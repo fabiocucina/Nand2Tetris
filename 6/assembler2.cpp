@@ -7,8 +7,17 @@
 #include <sstream>
 #include <bitset>
 #include <filesystem>
-#include <algorithm>
 #include <vector>
+
+int Count(const std::string& temp, char character) {
+    int sum = 0;
+    for (char c : temp) {
+        if (c == character) {
+            sum++;
+        }
+    }
+    return sum;
+};
 
 struct Line {
     std::string instruction;
@@ -74,6 +83,52 @@ class Cleaning {
         }
 };
 
+class CTypeInst {
+    private:
+        std::string comp = "";
+        std::string dest = "";
+        std::string jump = "";
+        std::string error_string;
+    public:
+        CTypeInst() {};
+        bool Load_Instruction (std::string temp_string) {
+            if (temp_string.contains('=')) {
+                if (Count(temp_string, '=') > 1) {
+                    error_string = "C-Type instructions cannot contain more than 1 '=' in the instruction.";
+                    return false;
+                }
+                dest = temp_string.substr(0, temp_string.find('='));
+                temp_string = temp_string.substr(temp_string.find('=') + 1);
+            }
+            if (temp_string.contains(';')) {
+                if (Count(temp_string, ';') > 1) {
+                    error_string = "C-Type instructions cannot contain more than 1 ';' in the instruction.";
+                    return false;
+                }
+                jump = temp_string.substr(temp_string.find(';') + 1);
+                temp_string = temp_string.substr(0, temp_string.find(';'));
+            }
+            if (temp_string.length() == 0) {
+                error_string = "C-Type instruction must contain a comparison.";
+                return false;
+            }
+            comp = temp_string;
+            return true;
+        }
+        std::string getcomp() {
+            return comp;
+        }
+        std::string getdest() {
+            return dest;
+        }
+        std::string getjmp() {
+            return jump;
+        }
+        std::string geterror() {
+            return error_string;
+        }
+};
+
 enum ErrorCode {
     none = 0,
     NoFileDetected = 1,
@@ -85,8 +140,11 @@ enum ErrorCode {
     InvalidRegisterSyntax = 7,
     InvalidCompSyntax = 8,
     InvalidJumpSyntax = 9,
-    TooManyArguments = 10,
-    InvalidCInstruction = 11
+    InvalidDestSyntax = 10,
+    TooManyArguments = 11,
+    InvalidCInstruction = 12,
+    TooManyVariables = 13,
+    TooManyInstructions = 14
 };
 
 enum InstructionType {
@@ -218,7 +276,10 @@ int main (int argc, char* argv[]) {
                     return ErrorCode::InvalidAInstruction;
                 }
             }
-            cleaned_list.push(cleaned_line, line_num, InstructionType::ATypeInstruction);
+            if (!cleaned_list.push(cleaned_line, line_num, InstructionType::ATypeInstruction)) {
+                std::cerr << "Too many instructions, the program has surpassed the limit of 32,768 instruction allows under the Hack platform.\n";
+                return ErrorCode::TooManyInstructions;
+            }
             continue;
         }
         //checks if its a valid C-Instruction
@@ -226,5 +287,92 @@ int main (int argc, char* argv[]) {
             std::cerr << "Invalid syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll C-Type Instruction must have some sort of operation or jump operand.\n";
             return ErrorCode::InvalidCInstruction;
         }
-        cleaned_list.push(cleaned_line, line_num, InstructionType::CTypeInstruction);
+        if (!cleaned_list.push(cleaned_line, line_num, InstructionType::CTypeInstruction)) {
+            std::cerr << "Too many instructions, the program has surpassed the limit of 32,768 instruction allows under the Hack platform.\n";
+            return ErrorCode::TooManyInstructions;
+        }
     }
+    asm_file.close();
+    if (cleaned_list.get_size() < 1) {
+        std::cout << "File didn't contain any Assembly instructions\n";
+        return ErrorCode::none;
+    }
+    Line current_instruction;
+    CTypeInst cinst;
+    std::string out = "";
+    std::string temp;
+    int variable_address = 16;
+    while (cleaned_list.getline(&current_instruction)) {
+        if (current_instruction.instruction_type) {
+            //C-Type
+            out += "111";
+            if (cinst.Load_Instruction(current_instruction.instruction)) {
+                temp = cinst.getcomp();
+                if (comp_table.contains(temp)) {
+                    out += comp_table[temp];
+                }
+                else {
+                    std::cerr << "Invalid comparison syntax: " << temp << " at line: " << std::to_string(current_instruction.global_line_num) << ".\n";
+                    return ErrorCode::InvalidCompSyntax;
+                }
+                temp = cinst.getdest();
+                if (dest_table.contains(temp)) {
+                    out += dest_table[temp];
+                }
+                else {
+                    std::cerr << "Invalid destination syntax: " << temp << " at line: " << std::to_string(current_instruction.global_line_num) << ".\n";
+                    return ErrorCode::InvalidDestSyntax;
+                }
+                temp = cinst.getjmp();
+                if (jump_table.contains(temp)) {
+                    out += jump_table[temp];
+                }
+                else {
+                    std::cerr << "Invalid jump syntax: " << temp << " at line: " << std::to_string(current_instruction.global_line_num) << ".\n";
+                    return ErrorCode::InvalidJumpSyntax;
+                }
+            }
+            else {
+            std::cerr << "Invalid syntax: " << current_instruction.instruction << " at line: " << std::to_string(current_instruction.global_line_num) << '\n' << cinst.geterror() << '\n';
+            return ErrorCode::InvalidCInstruction;
+            }
+        }
+        else {
+            //A-Type
+            out += '0';
+            temp = current_instruction.instruction.substr(1);
+            if (temp[0] >= '0' && temp[0] <= '9') {
+                out += std::bitset<15>(std::stoi(temp)).to_string();
+            }
+            else {
+                if (!symbol_table.contains(temp)) {
+                    symbol_table[temp] = variable_address;
+                    if (variable_address < 16384) {
+                        variable_address++;
+                    }
+                    else {
+                        std::cerr << "The amount of variables has surpased 16368, which overflows to the SCREEN portion of memory.\n";
+                        return ErrorCode::TooManyVariables;
+                    }
+                }
+                out += std::bitset<15>(symbol_table[temp]).to_string();
+            }
+        }
+        out += '\n';
+    }
+    if (out.back() == '\n') {
+        out.pop_back();
+    }
+
+    std::filesystem::path output_path = input_path;
+    output_path.replace_extension(".hack");
+
+    std::ofstream hack_file(output_path);
+    if (!hack_file.is_open()) {
+        std::cerr << "Failed to create output file: " << output_path << '\n';
+        return WrongFilePath;
+    }
+
+    hack_file << out;
+    hack_file.close();
+}
