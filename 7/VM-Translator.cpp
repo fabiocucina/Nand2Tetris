@@ -100,6 +100,82 @@ class Parser {
         }
 };
 
+class Translator {
+    private:
+        std::string comment;
+        std::string asm_instructions;
+        bool is_valid_command = true;
+        int eq_command_cnt = 0;
+        int lt_command_cnt = 0;
+        int gt_command_cnt = 0;
+    public:
+        void TranslateVMtoASM(int CommandType, std::string Argument1, std::string Argument2) {
+            switch(CommandType) {
+            case CommandType::C_ARITHMETIC:
+                comment = "\t//" + Argument1 + '\n';
+                asm_instructions = "@SP\nM=M-1\nA=M\nD=M\nA=A-1\n";
+                if (Argument1 == "add") {
+                    asm_instructions += "M=D+M\n";
+                    return;
+                }
+                else if (Argument1 == "sub") {
+                    asm_instructions += "M=D-M\n";
+                    return;
+                }
+                else if (Argument1 == "and") {
+                    asm_instructions += "M=D&M\n";
+                    return;
+                }
+                else if (Argument1 == "or") {
+                    asm_instructions += "M=D|M\n";
+                    return;
+                }
+                asm_instructions = "@SP\nA=M-1\n";
+                if (Argument1 == "neg") {
+                    asm_instructions += "M=-M\n";
+                    return;
+                }
+                else if (Argument1 == "not") {
+                    asm_instructions += "M=!M\n";
+                    return;
+                }
+                asm_instructions = "@SP\nM=M-1\nA=M\nD=M\nA=A-1\nD=M-D\nM=-1\n";
+                if (Argument1 == "eq") {
+                    asm_instructions += "@$eq.end." + std::to_string(eq_command_cnt) + "$\n";
+                    asm_instructions += "D;JEQ\n@SP\nA=M-1\nM=0\n";
+                    asm_instructions += "($eq.end." + std::to_string(eq_command_cnt) + "$)\n";
+                    eq_command_cnt++;
+                    return;
+                }
+                else if (Argument1 == "lt") {
+                    asm_instructions += "@$lt.end." + std::to_string(lt_command_cnt) + "$\n";
+                    asm_instructions += "D;JLT\n@SP\nA=M-1\nM=0\n";
+                    asm_instructions += "($lt.end." + std::to_string(lt_command_cnt) + "$)\n";
+                    lt_command_cnt++;
+                    return;
+                }
+                else if (Argument1 == "gt") {
+                    asm_instructions += "@$gt.end." + std::to_string(gt_command_cnt) + "$\n";
+                    asm_instructions += "D;JGT\n@SP\nA=M-1\nM=0\n";
+                    asm_instructions += "($gt.end." + std::to_string(gt_command_cnt) + "$)\n";
+                    gt_command_cnt++;
+                    return;
+                }
+                is_valid_command = false;
+                break;
+            case CommandType::C_PUSH:
+
+                break;
+            case CommandType::C_POP:
+
+                break;
+            default:
+                is_valid_command = false;
+                break;
+            }
+        }
+};
+
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         std::cerr << "Please append file path. The command should look like:\tthis_file.exe \"Global_File_Path\"\n";

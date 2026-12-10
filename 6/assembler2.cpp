@@ -92,7 +92,10 @@ class CTypeInst {
     public:
         CTypeInst() {};
         bool Load_Instruction (std::string temp_string) {
-            if (temp_string.contains('=')) {
+            comp = "";
+            dest = "";
+            jump = "";
+            if (temp_string.find('=') != std::string::npos) {
                 if (Count(temp_string, '=') > 1) {
                     error_string = "C-Type instructions cannot contain more than 1 '=' in the instruction.";
                     return false;
@@ -100,7 +103,7 @@ class CTypeInst {
                 dest = temp_string.substr(0, temp_string.find('='));
                 temp_string = temp_string.substr(temp_string.find('=') + 1);
             }
-            if (temp_string.contains(';')) {
+            if (temp_string.find(';') != std::string::npos) {
                 if (Count(temp_string, ';') > 1) {
                     error_string = "C-Type instructions cannot contain more than 1 ';' in the instruction.";
                     return false;
@@ -152,7 +155,7 @@ enum InstructionType {
     CTypeInstruction = 1
 };
 
-int main (int argc, char* argv[]) {
+int main (/*int argc, char* argv[]*/) {
     std::unordered_map<std::string, int> symbol_duplicate_check;
     std::unordered_map<std::string, int> symbol_table = {
         {"R0", 0},  {"R1", 1},  {"R2", 2},  {"R3", 3}, 
@@ -182,15 +185,16 @@ int main (int argc, char* argv[]) {
         {"JLE", "110"}, {"JMP", "111"}
     };
 
-    if (argc < 2) {
-        std::cerr << "Please append Global file path\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
-        return ErrorCode::NoFileDetected;
-    }
-    else if (argc > 2) {
-        std::cerr << "To many arguments appended.\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
-        return ErrorCode::TooManyArguments;
-    }
-    char* input_path = argv[1];
+    //if (argc < 2) {
+    //    std::cerr << "Please append Global file path\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
+    //    return ErrorCode::NoFileDetected;
+    //}
+    //else if (argc > 2) {
+    //    std::cerr << "To many arguments appended.\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
+    //    return ErrorCode::TooManyArguments;
+    //}
+    //char* input_path = argv[1];
+    std::string input_path = "D:\\NextCloud Sync Folder\\nand2tetris\\projects\\6\\pong\\PongL.asm";
     std::ifstream asm_file(input_path);
     if (!asm_file.is_open()) {
         std::cerr << "File does not exist:\t" << input_path << '\n';
@@ -225,7 +229,7 @@ int main (int argc, char* argv[]) {
                 return ErrorCode::InvalidLabelSyntax;
             }
             std::string symbol = cleaned_line.substr(1, cleaned_line.length() - 2);
-            if (symbol_duplicate_check.contains(symbol)) {
+            if (symbol_duplicate_check.find(symbol) != symbol_duplicate_check.end()) {
                 std::cerr << "Duplicate Label: " << symbol << " at line: " << std::to_string(symbol_duplicate_check[symbol]) << " and " << line_num << "\nDuplicate Label Declarations are not allowed.\n";
                 return ErrorCode::DuplicateLabel;
             }
@@ -283,7 +287,7 @@ int main (int argc, char* argv[]) {
             continue;
         }
         //checks if its a valid C-Instruction
-        if (!(cleaned_line.contains('=') || cleaned_line.contains(';'))) {
+        if (!(cleaned_line.find('=') != std::string::npos|| cleaned_line.find(';') != std::string::npos)) {
             std::cerr << "Invalid syntax: " << cleaned_line << " at line: " << std::to_string(line_num) << "\nAll C-Type Instruction must have some sort of operation or jump operand.\n";
             return ErrorCode::InvalidCInstruction;
         }
@@ -308,7 +312,7 @@ int main (int argc, char* argv[]) {
             out += "111";
             if (cinst.Load_Instruction(current_instruction.instruction)) {
                 temp = cinst.getcomp();
-                if (comp_table.contains(temp)) {
+                if (comp_table.find(temp) != comp_table.end()) {
                     out += comp_table[temp];
                 }
                 else {
@@ -316,7 +320,7 @@ int main (int argc, char* argv[]) {
                     return ErrorCode::InvalidCompSyntax;
                 }
                 temp = cinst.getdest();
-                if (dest_table.contains(temp)) {
+                if (dest_table.find(temp) != dest_table.end()) {
                     out += dest_table[temp];
                 }
                 else {
@@ -324,7 +328,7 @@ int main (int argc, char* argv[]) {
                     return ErrorCode::InvalidDestSyntax;
                 }
                 temp = cinst.getjmp();
-                if (jump_table.contains(temp)) {
+                if (jump_table.find(temp) != jump_table.end()) {
                     out += jump_table[temp];
                 }
                 else {
@@ -345,7 +349,7 @@ int main (int argc, char* argv[]) {
                 out += std::bitset<15>(std::stoi(temp)).to_string();
             }
             else {
-                if (!symbol_table.contains(temp)) {
+                if (symbol_table.find(temp) == symbol_table.end()) {
                     symbol_table[temp] = variable_address;
                     if (variable_address < 16384) {
                         variable_address++;
