@@ -155,7 +155,7 @@ enum InstructionType {
     CTypeInstruction = 1
 };
 
-int main (/*int argc, char* argv[]*/) {
+int main (int argc, char* argv[]) {
     std::unordered_map<std::string, int> symbol_duplicate_check;
     std::unordered_map<std::string, int> symbol_table = {
         {"R0", 0},  {"R1", 1},  {"R2", 2},  {"R3", 3}, 
@@ -185,16 +185,15 @@ int main (/*int argc, char* argv[]*/) {
         {"JLE", "110"}, {"JMP", "111"}
     };
 
-    //if (argc < 2) {
-    //    std::cerr << "Please append Global file path\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
-    //    return ErrorCode::NoFileDetected;
-    //}
-    //else if (argc > 2) {
-    //    std::cerr << "To many arguments appended.\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
-    //    return ErrorCode::TooManyArguments;
-    //}
-    //char* input_path = argv[1];
-    std::string input_path = "D:\\NextCloud Sync Folder\\nand2tetris\\projects\\6\\pong\\PongL.asm";
+    if (argc < 2) {
+        std::cerr << "Please append Global file path\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
+        return ErrorCode::NoFileDetected;
+    }
+    else if (argc > 2) {
+        std::cerr << "To many arguments appended.\nThe command should look like:\tthis_file.exe \"Global_File_Path\"\n";
+        return ErrorCode::TooManyArguments;
+    }
+    char* input_path = argv[1];
     std::ifstream asm_file(input_path);
     if (!asm_file.is_open()) {
         std::cerr << "File does not exist:\t" << input_path << '\n';

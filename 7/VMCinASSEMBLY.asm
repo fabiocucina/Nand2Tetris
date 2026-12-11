@@ -4,18 +4,16 @@
     @Filename.x
     D=M
     @SP
-    A=M
-    M=D
-    @SP
     M=M+1
-//PUSH CONSTAMT x
+    A=M-1
+    M=D
+//PUSH CONSTANT x
     @x
     D=A
     @SP
-    A=M
-    M=D
-    @SP
     M=M+1
+    A=M-1
+    M=D
 //PUSH LOCAL x
     @LCL
     D=M
@@ -23,16 +21,12 @@
     A=A+D
     D=M
     @SP
-    A=M
-    M=D
-    @SP
     M=M+1
-
-
+    A=M-1
+    M=D
 //POP STATIC x
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     @Filename.x
     M=D
@@ -44,59 +38,46 @@
     @R13
     M=D
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     @R13
     A=M
     M=D
-
 //ADD
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     M=D+M
-
 //SUB
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     M=M-D
-
 //AND
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     M=M&D
-
 //OR
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     M=M|D
-
 //NEG
     @SP
     A=M-1
     M=-M
-
 //NOT
     @SP
     A=M-1
     M=!M
-
 //EQ x coresponds to the time that specific instructions has been called.
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     D=M-D
@@ -107,11 +88,9 @@
     A=M-1
     M=0
     ($eq.end.x$)
-
 //GT x coresponds to the time that specific instructions has been called.
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     D=M-D
@@ -122,11 +101,9 @@
     A=M-1
     M=0
     ($gt.end.x$)
-
 //LT x coresponds to the time that specific instructions has been called.
     @SP
-    M=M-1
-    A=M
+    AM=M-1
     D=M
     A=A-1
     D=M-D
